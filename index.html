@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>사이언스 비커 — 과학 전담 학급 보상 프로그램</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- 축하 폭죽 캔버스 -->
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- 상단 네비게이션 바 -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">🧪</span>
+        <div class="brand-text">
+          <h1>사이언스 비커</h1>
+          <span class="brand-sub">과학 전담 학급 보상</span>
+        </div>
+      </div>
+
+      <!-- 학년 및 반 초고속 전환 -->
+      <nav class="class-switcher" aria-label="학급 선택">
+        <div class="grade-tabs" role="tablist" aria-label="학년 선택">
+          <button type="button" class="grade-tab active" data-grade="3" role="tab" aria-selected="true">3학년</button>
+          <button type="button" class="grade-tab" data-grade="5" role="tab" aria-selected="false">5학년</button>
+        </div>
+        <div class="section-pills" id="section-pills" role="tablist" aria-label="반 선택">
+          <!-- JS로 1반~4반 렌더링 -->
+        </div>
+      </nav>
+
+      <!-- 상단 유틸리티 버튼 -->
+      <div class="top-actions">
+        <button type="button" class="icon-btn" id="btn-timer" title="실험/정리 타이머">
+          <span>⏱️</span>
+          <span class="btn-label" id="header-timer-label">타이머</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-overview" title="전체 학급 현황">
+          <span>📊</span>
+          <span class="btn-label">전체 현황</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-sound" title="효과음 켜기/끄기" aria-pressed="true">
+          <span id="sound-icon">🔊</span>
+          <span class="btn-label" id="sound-label">소리 켜짐</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-settings" title="학급 및 데이터 설정">
+          <span>⚙️</span>
+          <span class="btn-label">설정</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 메인 2단 대시보드 -->
+    <main class="main-grid">
+      <!-- 좌측: 비커 게이지 & 학급 목표 카드 -->
+      <section class="panel beaker-panel" aria-label="학급 보상 진행도">
+        <div class="class-header">
+          <div>
+            <div class="class-badge-row">
+              <span class="class-title" id="current-class-title">3학년 1반</span>
+              <span class="round-badge" id="current-round-badge">1라운드</span>
+            </div>
+            <p class="class-nickname" id="current-class-nickname">호기심 가득 과학 탐험대</p>
+          </div>
+          <button type="button" class="ghost-btn" id="btn-edit-class" title="이 반 설정 수정">
+            ✏️ 반 꾸미기
+          </button>
+        </div>
+
+        <!-- SVG 비커 애니메이션 영역 -->
+        <div class="beaker-stage" id="beaker-stage">
+          <div class="beaker-wrapper">
+            <svg class="beaker-svg" viewBox="0 0 220 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="학급 점수 비커 게이지">
+              <defs>
+                <clipPath id="beaker-liquid-clip">
+                  <path d="M46,56 L174,56 L174,214 Q174,238 150,238 L70,238 Q46,238 46,214 Z" />
+                </clipPath>
+                <linearGradient id="liquid-grad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="var(--theme-light)" />
+                  <stop offset="100%" stop-color="var(--theme-main)" />
+                </linearGradient>
+              </defs>
+
+              <!-- 비커 배경 유리 -->
+              <path class="beaker-glass-bg" d="M36,36 L46,56 L46,214 Q46,238 70,238 L150,238 Q174,238 174,214 L174,56 L184,36 Z" />
+
+              <!-- 채워지는 용액 그룹 -->
+              <g clip-path="url(#beaker-liquid-clip)">
+                <g id="liquid-level-group" transform="translate(0, 182)">
+                  <!-- 물결 뒷 레이어 -->
+                  <path class="wave wave-back" d="M-40,0 Q10,-10 60,0 T160,0 T260,0 T360,0 L360,240 L-40,240 Z" fill="var(--theme-light)" opacity="0.55" />
+                  <!-- 물결 앞 레이어 -->
+                  <path class="wave wave-front" d="M-40,2 Q10,12 60,2 T160,2 T260,2 T360,2 L360,240 L-40,240 Z" fill="url(#liquid-grad)" />
+                  <!-- 기포들 -->
+                  <circle class="bubble b1" cx="72" cy="40" r="4" />
+                  <circle class="bubble b2" cx="112" cy="65" r="6" />
+                  <circle class="bubble b3" cx="145" cy="35" r="3.5" />
+                  <circle class="bubble b4" cx="92" cy="95" r="5" />
+                  <circle class="bubble b5" cx="132" cy="110" r="4" />
+                </g>
+              </g>
+
+              <!-- 눈금선 -->
+              <g class="beaker-ticks" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <line x1="56" y1="95" x2="72" y2="95" />
+                <line x1="56" y1="130" x2="66" y2="130" />
+                <line x1="56" y1="165" x2="72" y2="165" />
+                <line x1="56" y1="200" x2="66" y2="200" />
+              </g>
+
+              <!-- 비커 외곽선 & 입구 하이라이트 -->
+              <path class="beaker-outline" d="M34,36 L46,56 L46,214 Q46,238 70,238 L150,238 Q174,238 174,214 L174,56 L186,36" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+              <ellipse class="beaker-rim" cx="110" cy="36" rx="76" ry="7" fill="none" stroke-width="4" />
+              <!-- 유리 반사광 -->
+              <path d="M58,72 L58,205" stroke="rgba(255,255,255,0.55)" stroke-width="4" stroke-linecap="round" />
+            </svg>
+
+            <!-- 플로팅 점수 피드백 (+1, +2 등) -->
+            <div class="floating-feedback-layer" id="floating-feedback-layer" aria-hidden="true"></div>
+          </div>
+
+          <div class="score-summary">
+            <div class="score-numbers">
+              <span class="score-current" id="score-current">0</span>
+              <span class="score-sep">/</span>
+              <span class="score-target" id="score-target">30</span>
+              <span class="score-unit">점</span>
+            </div>
+            <div class="progress-bar-track" aria-hidden="true">
+              <div class="progress-bar-fill" id="progress-bar-fill" style="width: 0%"></div>
+            </div>
+            <p class="score-remaining" id="score-remaining">목표까지 30점 남았어요!</p>
+          </div>
+        </div>
+
+        <!-- 현재 목표 보상 카드 -->
+        <div class="reward-card" id="reward-card">
+          <div class="reward-info">
+            <span class="reward-label">🎁 이번 라운드 목표 보상</span>
+            <strong class="reward-name" id="reward-name">전체 간식</strong>
+          </div>
+          <div class="reward-actions">
+            <span class="earned-count" id="earned-count" title="지금까지 달성한 보상 수">🏆 0회 달성</span>
+            <button type="button" class="primary-btn hidden" id="btn-claim-reward">🎉 보상 사용하기</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 우측: 칭찬 행동 버튼 & 최근 활동 로그 -->
+      <section class="panel actions-panel" aria-label="칭찬 행동 부여 및 기록">
+        <div class="panel-header">
+          <div>
+            <h2>👏 오늘의 과학실 칭찬</h2>
+            <p class="panel-desc">잘한 행동을 누르면 즉시 비커가 채워집니다.</p>
+          </div>
+          <button type="button" class="ghost-btn" id="btn-manage-behaviors">⚙️ 항목 편집</button>
+        </div>
+
+        <!-- 행동 보상 버튼 그리드 -->
+        <div class="behavior-grid" id="behavior-grid">
+          <!-- JS로 렌더링 -->
+        </div>
+
+        <!-- 빠른 점수 추가 바 (감점 없음) -->
+        <div class="quick-add-bar">
+          <span class="quick-label">직접 칭찬 점수:</span>
+          <div class="quick-buttons">
+            <button type="button" class="quick-btn" data-quick-points="1">+1점</button>
+            <button type="button" class="quick-btn" data-quick-points="2">+2점</button>
+            <button type="button" class="quick-btn" data-quick-points="3">+3점</button>
+            <button type="button" class="quick-btn" data-quick-points="5">+5점</button>
+          </div>
+        </div>
+
+        <!-- 최근 칭찬 기록 & 되돌리기 -->
+        <div class="history-box">
+          <div class="history-header">
+            <h3>📝 최근 칭찬 기록</h3>
+            <button type="button" class="undo-btn" id="btn-undo" disabled>↩️ 방금 기록 취소</button>
+          </div>
+          <ul class="history-list" id="history-list">
+            <!-- JS로 렌더링 -->
+          </ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 모달: 전체 학급 현황 -->
+  <div class="modal-backdrop hidden" id="modal-overview" role="dialog" aria-modal="true" aria-labelledby="overview-title">
+    <div class="modal modal-wide">
+      <div class="modal-header">
+        <h2 id="overview-title">📊 전체 학급 보상 현황</h2>
+        <button type="button" class="close-btn" data-close-modal="modal-overview" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body" id="overview-body">
+        <!-- JS로 3학년 / 5학년 그리드 렌더링 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달: 실험/정리 타이머 -->
+  <div class="modal-backdrop hidden" id="modal-timer" role="dialog" aria-modal="true" aria-labelledby="timer-modal-title">
+    <div class="modal modal-compact">
+      <div class="modal-header">
+        <h2 id="timer-modal-title">⏱️ 과학실 타이머</h2>
+        <button type="button" class="close-btn" data-close-modal="modal-timer" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body timer-body">
+        <div class="timer-display" id="timer-display">03:00</div>
+        <div class="timer-presets">
+          <button type="button" class="chip-btn" data-timer-sec="60">1분</button>
+          <button type="button" class="chip-btn" data-timer-sec="180">3분</button>
+          <button type="button" class="chip-btn" data-timer-sec="300">5분</button>
+          <button type="button" class="chip-btn" data-timer-sec="600">10분</button>
+        </div>
+        <div class="timer-controls">
+          <button type="button" class="primary-btn" id="btn-timer-toggle">▶ 시작</button>
+          <button type="button" class="ghost-btn" id="btn-timer-reset">↺ 초기화</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달: 반 꾸미기 / 목표 설정 -->
+  <div class="modal-backdrop hidden" id="modal-edit-class" role="dialog" aria-modal="true" aria-labelledby="edit-class-title">
+    <div class="modal modal-compact">
+      <div class="modal-header">
+        <h2 id="edit-class-title">✏️ 학급 설정</h2>
+        <button type="button" class="close-btn" data-close-modal="modal-edit-class" aria-label="닫기">✕</button>
+      </div>
+      <form class="modal-body form-stack" id="form-edit-class">
+        <label class="field">
+          <span>학급 별명</span>
+          <input type="text" id="input-class-nickname" maxlength="30" required />
+        </label>
+        <label class="field">
+          <span>목표 점수 (점)</span>
+          <input type="number" id="input-class-target" min="5" max="500" step="5" required />
+        </label>
+        <label class="field">
+          <span>목표 보상 내용</span>
+          <input type="text" id="input-class-reward" maxlength="40" required />
+        </label>
+        <div class="field">
+          <span>비커 용액 색상</span>
+          <div class="color-picker-row" id="color-picker-row">
+            <!-- JS로 색상 버튼 렌더링 -->
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="ghost-btn" id="btn-reset-class-score">이 반 점수만 0으로 초기화</button>
+          <button type="submit" class="primary-btn">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 모달: 칭찬 항목 편집 -->
+  <div class="modal-backdrop hidden" id="modal-behaviors" role="dialog" aria-modal="true" aria-labelledby="behaviors-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="behaviors-title">⚙️ 칭찬 항목 관리</h2>
+        <button type="button" class="close-btn" data-close-modal="modal-behaviors" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <form class="add-behavior-form" id="form-add-behavior">
+          <input type="text" id="new-behavior-icon" value="🌟" maxlength="4" aria-label="이모지 아이콘" />
+          <input type="text" id="new-behavior-name" placeholder="새 칭찬 항목 (예: 실험 보고서 우수)" maxlength="20" required />
+          <input type="number" id="new-behavior-points" value="1" min="1" max="20" aria-label="점수" required />
+          <button type="submit" class="primary-btn">+ 추가</button>
+        </form>
+        <ul class="behavior-manage-list" id="behavior-manage-list">
+          <!-- JS로 렌더링 -->
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달: 전체 설정 & 백업/복원 -->
+  <div class="modal-backdrop hidden" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal modal-compact">
+      <div class="modal-header">
+        <h2 id="settings-title">⚙️ 프로그램 설정 및 백업</h2>
+        <button type="button" class="close-btn" data-close-modal="modal-settings" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body settings-body">
+        <div class="setting-group">
+          <h3>💾 데이터 백업 및 불러오기</h3>
+          <p class="setting-desc">현재 브라우저에 자동 저장됩니다. 다른 컴퓨터로 옮길 때 파일로 내보내세요.</p>
+          <div class="setting-actions">
+            <button type="button" class="primary-btn" id="btn-export-json">📤 백업 파일 내보내기 (JSON)</button>
+            <label class="ghost-btn file-upload-btn">
+              📥 백업 파일 불러오기
+              <input type="file" id="input-import-json" accept="application/json,.json" hidden />
+            </label>
+          </div>
+        </div>
+        <hr class="divider" />
+        <div class="setting-group">
+          <h3>🔄 초기화</h3>
+          <p class="setting-desc">새 학기가 시작되었을 때 모든 학급 점수와 기록을 처음 상태로 되돌립니다.</p>
+          <button type="button" class="danger-outline-btn" id="btn-reset-all">전체 데이터 초기화</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 모달: 목표 달성 축하 팝업 -->
+  <div class="modal-backdrop hidden" id="modal-celebration" role="dialog" aria-modal="true" aria-labelledby="celebration-title">
+    <div class="modal modal-celebration">
+      <div class="celebration-emoji" aria-hidden="true">🎉🏆🧪</div>
+      <h2 id="celebration-title">목표 달성 축하합니다!</h2>
+      <p class="celebration-desc" id="celebration-desc"></p>
+      <div class="celebration-reward-box" id="celebration-reward-box"></div>
+      <div class="celebration-actions">
+        <button type="button" class="ghost-btn" data-close-modal="modal-celebration">계속 점수 모으기</button>
+        <button type="button" class="primary-btn" id="btn-modal-claim">🎁 보상 사용하고 다음 라운드</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
