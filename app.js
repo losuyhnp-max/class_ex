@@ -8,14 +8,14 @@
   const CLIENT_ID = "client_" + Math.random().toString(36).slice(2, 10);
 
   const COLOR_THEMES = [
-    { id: "sky", name: "하늘", main: "#0ea5e9", light: "#38bdf8", soft: "#e0f2fe" },
-    { id: "emerald", name: "초록", main: "#10b981", light: "#34d399", soft: "#d1fae5" },
-    { id: "violet", name: "보라", main: "#8b5cf6", light: "#a78bfa", soft: "#ede9fe" },
-    { id: "amber", name: "노랑", main: "#f59e0b", light: "#fbbf24", soft: "#fef3c7" },
-    { id: "rose", name: "분홍", main: "#f43f5e", light: "#fb7185", soft: "#ffe4e6" },
-    { id: "indigo", name: "남색", main: "#6366f1", light: "#818cf8", soft: "#e0e7ff" },
-    { id: "teal", name: "청록", main: "#14b8a6", light: "#2dd4bf", soft: "#ccfbf1" },
-    { id: "orange", name: "주황", main: "#f97316", light: "#fb923c", soft: "#ffedd5" },
+    { id: "sky", name: "파스텔 하늘", main: "#6cb8e6", light: "#a3d8f4", soft: "#e8f5fc" },
+    { id: "rose", name: "파스텔 핑크", main: "#e87ca5", light: "#f7b2cc", soft: "#fdebf2" },
+    { id: "emerald", name: "파스텔 민트", main: "#6bc9a6", light: "#a3e4cb", soft: "#e6f8f1" },
+    { id: "violet", name: "파스텔 라벤더", main: "#a68ee0", light: "#cabaf2", soft: "#f2edfc" },
+    { id: "amber", name: "파스텔 레몬", main: "#ebb25b", light: "#f7d494", soft: "#fef6e4" },
+    { id: "teal", name: "파스텔 아쿠아", main: "#66c2be", light: "#9ee0dd", soft: "#e6f7f6" },
+    { id: "orange", name: "파스텔 피치", main: "#f09973", light: "#f7bfa6", soft: "#fef0ea" },
+    { id: "indigo", name: "파스텔 블루", main: "#8498e6", light: "#b3c0f5", soft: "#edf0fc" },
   ];
 
   const DEFAULT_BEHAVIORS = [

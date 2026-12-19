@@ -8,9 +8,9 @@
   --border-color: #dde5f0;
 
   /* 기본 비커 테마 색상 (JS에서 학급별로 동적 변경) */
-  --theme-main: #0ea5e9;
-  --theme-light: #38bdf8;
-  --theme-soft: #e0f2fe;
+  --theme-main: #6cb8e6;
+  --theme-light: #a3d8f4;
+  --theme-soft: #e8f5fc;
 
   --accent-gold: #f59e0b;
   --accent-gold-bg: #fef3c7;
