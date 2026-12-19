@@ -19,7 +19,7 @@
     { id: "cleanup", icon: "🧹", name: "깔끔 정리", desc: "실험 도구 세척 및 정리", points: 2 },
     { id: "teamwork", icon: "🤝", name: "최고의 팀워크", desc: "모둠 협력과 배려", points: 1 },
     { id: "focus", icon: "⚡", name: "번개 집중", desc: "집중 신호에 빠른 반응", points: 1 },
-    { id: "curiosity", icon: "💡", name: "반짝이는 탐구", desc: "적극적 질문과 발표", points: 1 },
+    { id: "curiosity", icon: "💡", name: "반짝이는 탐구", desc: "적극적 질문과 발표", points: 2 },
     { id: "perfect", icon: "🌟", name: "실험 완벽 마무리", desc: "활동·정리·발표 모두 우수", points: 3 },
   ];
 
@@ -75,10 +75,17 @@
           cls.rewardName = "전체 간식";
         }
       });
+      const behaviors =
+        Array.isArray(parsed.behaviors) && parsed.behaviors.length > 0 ? parsed.behaviors : base.behaviors;
+      behaviors.forEach((b) => {
+        if (b.id === "curiosity" && b.points === 1) {
+          b.points = 2;
+        }
+      });
       return {
         ...base,
         ...parsed,
-        behaviors: Array.isArray(parsed.behaviors) && parsed.behaviors.length > 0 ? parsed.behaviors : base.behaviors,
+        behaviors,
         classes: mergedClasses,
       };
     } catch {
