@@ -211,6 +211,50 @@ button:disabled {
   color: #92400e;
 }
 
+.sync-badge.connected {
+  background: #ecfdf5;
+  border-color: #10b981;
+  color: #065f46;
+}
+
+.sync-badge.error {
+  background: #fef2f2;
+  border-color: #ef4444;
+  color: #991b1b;
+}
+
+.sync-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sync-form input {
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-color);
+  font-size: 0.88rem;
+  font-family: inherit;
+}
+
+.sync-form input:focus {
+  outline: none;
+  border-color: var(--theme-main);
+}
+
+.sync-btn-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sync-hint {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
 /* 메인 2단 그리드 */
 .main-grid {
   display: grid;

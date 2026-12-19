@@ -2,6 +2,10 @@
   "use strict";
 
   const STORAGE_KEY = "science_beaker_rewards_v1";
+  const SYNC_URL_STORAGE_KEY = "science_beaker_sync_url_v1";
+  // 모든 접속자가 별도 설정 없이 같은 DB를 쓰려면 아래에 Firebase Realtime Database URL을 입력하세요.
+  const DEFAULT_SHARED_DB_URL = "";
+  const CLIENT_ID = "client_" + Math.random().toString(36).slice(2, 10);
 
   const COLOR_THEMES = [
     { id: "sky", name: "하늘", main: "#0ea5e9", light: "#38bdf8", soft: "#e0f2fe" },
@@ -62,42 +66,211 @@
 
   let state = loadState();
 
+  function normalizeLoadedData(parsed) {
+    const base = createDefaultState();
+    const mergedClasses = { ...base.classes, ...(parsed.classes || {}) };
+    const oldDefaults = new Set(["간식 타임 & 과학 보드게임 10분", "자유 탐구 시간 & 과학 영상 감상"]);
+    Object.values(mergedClasses).forEach((cls) => {
+      if (!Array.isArray(cls.history)) cls.history = [];
+      if (oldDefaults.has(cls.rewardName)) {
+        cls.rewardName = "전체 간식";
+      }
+    });
+    const behaviors =
+      Array.isArray(parsed.behaviors) && parsed.behaviors.length > 0 ? parsed.behaviors : base.behaviors;
+    behaviors.forEach((b) => {
+      if (b.id === "curiosity" && b.points === 1) {
+        b.points = 2;
+      }
+    });
+    return {
+      ...base,
+      ...parsed,
+      behaviors,
+      classes: mergedClasses,
+    };
+  }
+
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return createDefaultState();
-      const parsed = JSON.parse(raw);
-      const base = createDefaultState();
-      const mergedClasses = { ...base.classes, ...(parsed.classes || {}) };
-      const oldDefaults = new Set(["간식 타임 & 과학 보드게임 10분", "자유 탐구 시간 & 과학 영상 감상"]);
-      Object.values(mergedClasses).forEach((cls) => {
-        if (oldDefaults.has(cls.rewardName)) {
-          cls.rewardName = "전체 간식";
-        }
-      });
-      const behaviors =
-        Array.isArray(parsed.behaviors) && parsed.behaviors.length > 0 ? parsed.behaviors : base.behaviors;
-      behaviors.forEach((b) => {
-        if (b.id === "curiosity" && b.points === 1) {
-          b.points = 2;
-        }
-      });
-      return {
-        ...base,
-        ...parsed,
-        behaviors,
-        classes: mergedClasses,
-      };
+      return normalizeLoadedData(JSON.parse(raw));
     } catch {
       return createDefaultState();
     }
   }
 
-  function saveState() {
+  function saveState(syncRemote = true) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       // 저장 공간 초과 등 예외 무시
+    }
+    if (syncRemote && activeSyncUrl) {
+      pushStateToRemote();
+    }
+  }
+
+  // ===== 실시간 공유 DB 동기화 (Firebase Realtime Database REST + SSE) =====
+  let activeSyncUrl = "";
+  let syncEventSource = null;
+
+  function normalizeDbUrl(raw) {
+    const trimmed = String(raw || "").trim().replace(/\/+$/, "");
+    if (!trimmed) return "";
+    return trimmed.replace(/\.json$/, "");
+  }
+
+  function getSyncEndpoint(baseUrl) {
+    return `${baseUrl}/science_beaker_v1.json`;
+  }
+
+  function updateSyncUI(status, message) {
+    const btn = document.getElementById("btn-sync-status");
+    const dot = document.getElementById("sync-dot");
+    const label = document.getElementById("sync-label");
+    const hint = document.getElementById("sync-hint");
+    const input = document.getElementById("input-sync-url");
+
+    if (input && activeSyncUrl && document.activeElement !== input) {
+      input.value = activeSyncUrl;
+    }
+    btn.classList.remove("connected", "error");
+
+    if (status === "connected") {
+      btn.classList.add("connected");
+      dot.textContent = "🟢";
+      label.textContent = "실시간 공유 중";
+      if (hint) hint.textContent = message || "모든 접속자와 실시간으로 점수가 동기화됩니다.";
+    } else if (status === "connecting") {
+      dot.textContent = "🟡";
+      label.textContent = "연결 중...";
+      if (hint) hint.textContent = message || "공유 DB에 연결하고 있습니다...";
+    } else if (status === "error") {
+      btn.classList.add("error");
+      dot.textContent = "🔴";
+      label.textContent = "연결 오류";
+      if (hint) hint.textContent = message || "연결에 실패했습니다. DB 주소와 권한 규칙을 확인하세요.";
+    } else {
+      dot.textContent = "⚪";
+      label.textContent = "로컬 모드";
+      if (hint) hint.textContent = message || "현재 이 브라우저에만 저장 중입니다.";
+    }
+  }
+
+  async function pushStateToRemote() {
+    if (!activeSyncUrl) return;
+    try {
+      const res = await fetch(getSyncEndpoint(activeSyncUrl), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          behaviors: state.behaviors,
+          classes: state.classes,
+          updatedBy: CLIENT_ID,
+          updatedAt: Date.now(),
+        }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    } catch {
+      updateSyncUI("error", "점수 전송에 실패했습니다. 네트워크와 Firebase 권한을 확인하세요.");
+    }
+  }
+
+  function applyRemoteData(data) {
+    if (!data || !data.classes) return;
+    const normalized = normalizeLoadedData({
+      selectedGrade: state.selectedGrade,
+      selectedClassId: state.selectedClassId,
+      soundEnabled: state.soundEnabled,
+      behaviors: data.behaviors,
+      classes: data.classes,
+    });
+    state = normalized;
+    saveState(false);
+    renderAll();
+    if (!document.getElementById("modal-overview").classList.contains("hidden")) {
+      renderOverviewModal();
+    }
+  }
+
+  function disconnectSharedDb() {
+    if (syncEventSource) {
+      syncEventSource.close();
+      syncEventSource = null;
+    }
+    activeSyncUrl = "";
+    localStorage.removeItem(SYNC_URL_STORAGE_KEY);
+    const input = document.getElementById("input-sync-url");
+    if (input) input.value = "";
+    updateSyncUI("local");
+  }
+
+  function connectSharedDb(rawUrl) {
+    const cleanUrl = normalizeDbUrl(rawUrl);
+    if (!cleanUrl) {
+      disconnectSharedDb();
+      return;
+    }
+
+    if (syncEventSource) {
+      syncEventSource.close();
+      syncEventSource = null;
+    }
+
+    activeSyncUrl = cleanUrl;
+    localStorage.setItem(SYNC_URL_STORAGE_KEY, cleanUrl);
+    updateSyncUI("connecting");
+
+    try {
+      const es = new EventSource(getSyncEndpoint(cleanUrl));
+      syncEventSource = es;
+
+      es.addEventListener("put", (event) => {
+        try {
+          const payload = JSON.parse(event.data);
+          updateSyncUI("connected");
+          if (payload.path === "/") {
+            if (payload.data === null) {
+              pushStateToRemote();
+            } else if (payload.data && payload.data.updatedBy !== CLIENT_ID) {
+              applyRemoteData(payload.data);
+            }
+          } else {
+            // 부분 경로 변경 시 전체 재조회
+            fetch(getSyncEndpoint(cleanUrl))
+              .then((r) => r.json())
+              .then((fullData) => {
+                if (fullData) applyRemoteData(fullData);
+              })
+              .catch(() => {});
+          }
+        } catch {
+          // 잘못된 이벤트 무시
+        }
+      });
+
+      es.onerror = () => {
+        updateSyncUI("error");
+      };
+    } catch {
+      updateSyncUI("error");
+    }
+  }
+
+  function initSharedSync() {
+    const params = new URLSearchParams(window.location.search);
+    const urlFromQuery = params.get("db");
+    if (urlFromQuery) {
+      connectSharedDb(urlFromQuery);
+      return;
+    }
+    const savedUrl = localStorage.getItem(SYNC_URL_STORAGE_KEY) || DEFAULT_SHARED_DB_URL;
+    if (savedUrl) {
+      connectSharedDb(savedUrl);
+    } else {
+      updateSyncUI("local");
     }
   }
 
@@ -282,7 +455,7 @@
       btn.innerHTML = `<span class="pill-dot" style="background:${theme.main}"></span><span>${sec}반</span>`;
       btn.addEventListener("click", () => {
         state.selectedClassId = id;
-        saveState();
+        saveState(false);
         renderAll();
       });
       container.appendChild(btn);
@@ -660,7 +833,7 @@
         if (grade === state.selectedGrade) return;
         state.selectedGrade = grade;
         state.selectedClassId = `${grade}-1`;
-        saveState();
+        saveState(false);
         renderAll();
       });
     });
@@ -681,7 +854,7 @@
     // 소리 토글
     document.getElementById("btn-sound").addEventListener("click", () => {
       state.soundEnabled = !state.soundEnabled;
-      saveState();
+      saveState(false);
       renderSoundButton();
       if (state.soundEnabled) playPointSound(1);
     });
@@ -759,8 +932,33 @@
       renderBehaviors();
     });
 
-    // 설정 & 백업/복원 모달
+    // 설정 & 백업/복원 & 실시간 공유 모달
+    document.getElementById("btn-sync-status").addEventListener("click", () => openModal("modal-settings"));
     document.getElementById("btn-settings").addEventListener("click", () => openModal("modal-settings"));
+    document.getElementById("form-sync-db").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const url = document.getElementById("input-sync-url").value;
+      connectSharedDb(url);
+    });
+    document.getElementById("btn-copy-share-link").addEventListener("click", () => {
+      const url = normalizeDbUrl(document.getElementById("input-sync-url").value || activeSyncUrl);
+      if (!url) {
+        alert("먼저 Firebase Realtime Database 주소를 입력해 주세요.");
+        return;
+      }
+      const shareUrl = `${window.location.origin}${window.location.pathname}?db=${encodeURIComponent(url)}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl).then(
+          () => alert("공유 링크가 복사되었습니다! 이 링크로 접속하면 모든 사람이 같은 점수를 보게 됩니다."),
+          () => prompt("아래 공유 링크를 복사해 주세요:", shareUrl)
+        );
+      } else {
+        prompt("아래 공유 링크를 복사해 주세요:", shareUrl);
+      }
+    });
+    document.getElementById("btn-disconnect-sync").addEventListener("click", () => {
+      disconnectSharedDb();
+    });
     document.getElementById("btn-export-json").addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -816,4 +1014,5 @@
 
   bindEvents();
   renderAll();
+  initSharedSync();
 })();
